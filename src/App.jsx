@@ -1,6 +1,93 @@
 import { useState } from "react";
 import AnchoredPathLabel from "./AnchoredPathLabel";
 
+function toBaseName(name) {
+  return name.replace(/\.[^.]+$/, "");
+}
+
+function toPascalCase(value) {
+  return value
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean)
+    .map((part) => part[0].toUpperCase() + part.slice(1))
+    .join("");
+}
+
+function makeTsxContent(name) {
+  const componentName = toPascalCase(toBaseName(name));
+
+  return [
+    "type ViewProps = {",
+    "  title: string;",
+    "  subtitle?: string;",
+    "};",
+    "",
+    `export function ${componentName}(`,
+    "  props: ViewProps,",
+    ") {",
+    "  const label = props.title.trim();",
+    "  const ready = label.length > 0;",
+    "",
+    "  if (!ready) return null;",
+    "",
+    "  return <section>{label}</section>;",
+    "}",
+  ];
+}
+
+function makeHookContent(name) {
+  const hookName = toPascalCase(toBaseName(name));
+
+  return [
+    "type HookState = {",
+    "  ready: boolean;",
+    "  value: string;",
+    "};",
+    "",
+    `export function ${hookName}() {`,
+    '  const value = "demo";',
+    "  const state: HookState = {",
+    "    ready: true,",
+    "    value,",
+    "  };",
+    "",
+    "  return state;",
+    "}",
+  ];
+}
+
+function makeUtilityContent(name) {
+  const utilityName = `create${toPascalCase(toBaseName(name))}`;
+
+  return [
+    "type Item = {",
+    "  id: string;",
+    "  label: string;",
+    "};",
+    "",
+    `export function ${utilityName}() {`,
+    "  const items: Item[] = [",
+    '    { id: "1", label: "demo" },',
+    '    { id: "2", label: "sample" },',
+    "  ];",
+    "",
+    "  return items;",
+    "}",
+  ];
+}
+
+function makeDummyContent(name) {
+  if (name.endsWith(".tsx")) {
+    return makeTsxContent(name);
+  }
+
+  if (name.startsWith("use")) {
+    return makeHookContent(name);
+  }
+
+  return makeUtilityContent(name);
+}
+
 const fileTree = [
   {
     type: "folder",
@@ -49,27 +136,17 @@ const fileTree = [
                                               {
                                                 type: "file",
                                                 name: "StudioTabContent.tsx",
-                                                content: [
-                                                  "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer tincidunt mauris vitae augue varius, non vehicula nibh tristique.",
-                                                  "Suspendisse pharetra ligula ut justo tempus, sed tempus turpis commodo. Morbi sed arcu viverra, faucibus ex at, mattis lorem.",
-                                                  "Quisque rutrum dui sit amet arcu tincidunt, vel tincidunt risus commodo. Nam posuere, enim vitae iaculis posuere, ante lectus hendrerit nisl, a faucibus sapien lectus a erat.",
-                                                ],
+                                                content: makeDummyContent("StudioTabContent.tsx"),
                                               },
                                               {
                                                 type: "file",
                                                 name: "StudioListFilters.tsx",
-                                                content: [
-                                                  "Praesent vitae nisl ut tellus posuere volutpat. Curabitur luctus, velit ac dapibus pretium, nibh augue varius massa, vitae dignissim orci arcu et est.",
-                                                  "Donec aliquet, ipsum vitae ultricies aliquet, nibh est fermentum lectus, vel aliquam urna ligula in odio.",
-                                                ],
+                                                content: makeDummyContent("StudioListFilters.tsx"),
                                               },
                                               {
                                                 type: "file",
                                                 name: "StudioSortingMenu.tsx",
-                                                content: [
-                                                  "Sed nec lectus non nisl consequat mattis. Aenean et consequat nibh, sit amet interdum sem.",
-                                                  "Integer feugiat lacus at ex tristique, vel facilisis mauris vestibulum.",
-                                                ],
+                                                content: makeDummyContent("StudioSortingMenu.tsx"),
                                               },
                                             ],
                                           },
@@ -82,10 +159,7 @@ const fileTree = [
                                           {
                                             type: "file",
                                             name: "StudioLayout.tsx",
-                                            content: [
-                                              "Ut in sem vel urna condimentum laoreet. Duis at congue est, in convallis lacus.",
-                                              "Aliquam eget odio eu justo pretium aliquet sed non turpis.",
-                                            ],
+                                            content: makeDummyContent("StudioLayout.tsx"),
                                           },
                                         ],
                                       },
@@ -100,18 +174,12 @@ const fileTree = [
                                   {
                                     type: "file",
                                     name: "ToolbarActions.tsx",
-                                    content: [
-                                      "Nullam viverra pulvinar dui, et faucibus quam pretium eget. Vestibulum eu vulputate velit.",
-                                      "Etiam eget leo eu magna faucibus malesuada sed sed augue.",
-                                    ],
+                                    content: makeDummyContent("ToolbarActions.tsx"),
                                   },
                                   {
                                     type: "file",
                                     name: "ToolbarSearch.tsx",
-                                    content: [
-                                      "Maecenas at gravida sapien. Phasellus pulvinar nunc vel dolor ullamcorper, non aliquet felis efficitur.",
-                                      "Morbi id arcu nec velit placerat pellentesque sit amet at libero.",
-                                    ],
+                                    content: makeDummyContent("ToolbarSearch.tsx"),
                                   },
                                 ],
                               },
@@ -124,18 +192,12 @@ const fileTree = [
                               {
                                 type: "file",
                                 name: "useStudioSelection.ts",
-                                content: [
-                                  "Donec sed justo nec turpis sodales interdum. Cras commodo nisi et malesuada hendrerit.",
-                                  "Vestibulum eu erat et metus pulvinar aliquet vel quis magna.",
-                                ],
+                                content: makeDummyContent("useStudioSelection.ts"),
                               },
                               {
                                 type: "file",
                                 name: "useRecentStudios.ts",
-                                content: [
-                                  "Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas.",
-                                  "Suspendisse congue velit in est condimentum, sed pellentesque risus blandit.",
-                                ],
+                                content: makeDummyContent("useRecentStudios.ts"),
                               },
                             ],
                           },
@@ -164,18 +226,12 @@ const fileTree = [
                   {
                     type: "file",
                     name: "HomePage.tsx",
-                    content: [
-                      "Vivamus sed massa at odio posuere volutpat vel in ipsum. Nulla ac odio ut ex sodales faucibus.",
-                      "Curabitur sit amet dui in justo gravida ultricies.",
-                    ],
+                    content: makeDummyContent("HomePage.tsx"),
                   },
                   {
                     type: "file",
                     name: "PricingPage.tsx",
-                    content: [
-                      "Fusce sollicitudin augue at libero luctus, vitae facilisis sem posuere.",
-                      "Nam imperdiet justo eu orci blandit, sed cursus libero posuere.",
-                    ],
+                    content: makeDummyContent("PricingPage.tsx"),
                   },
                 ],
               },
@@ -204,18 +260,12 @@ const fileTree = [
                   {
                     type: "file",
                     name: "Breadcrumbs.tsx",
-                    content: [
-                      "Etiam sed massa suscipit, vestibulum nisl in, malesuada lacus. Ut sed nibh non nulla maximus rutrum.",
-                      "Aenean at justo nec est semper tristique.",
-                    ],
+                    content: makeDummyContent("Breadcrumbs.tsx"),
                   },
                   {
                     type: "file",
                     name: "ResizablePanel.tsx",
-                    content: [
-                      "Morbi rutrum orci sit amet ante aliquet tincidunt. Sed efficitur velit in pulvinar faucibus.",
-                      "Donec cursus nibh quis sapien interdum, at cursus lacus feugiat.",
-                    ],
+                    content: makeDummyContent("ResizablePanel.tsx"),
                   },
                 ],
               },
@@ -351,21 +401,6 @@ export default function App() {
     });
   };
 
-  const handleCloseFile = (path) => {
-    const nextPaths = openPaths.filter((openPath) => openPath !== path);
-
-    setOpenPaths(nextPaths);
-    setCollapsedPaths((previous) => {
-      const next = new Set(previous);
-      next.delete(path);
-      return next;
-    });
-
-    if (activePath === path) {
-      setActivePath(nextPaths[0] ?? null);
-    }
-  };
-
   const handleResizeStart = (event) => {
     event.preventDefault();
 
@@ -452,27 +487,19 @@ export default function App() {
                       <span className="diff-file-order">#{index + 1}</span>
                       <AnchoredPathLabel className="path-pill-compact" path={file.path} />
                     </button>
-
-                    <button
-                      aria-label={`Close ${file.name}`}
-                      className="diff-file-close"
-                      onClick={() => handleCloseFile(file.path)}
-                      type="button"
-                    >
-                      x
-                    </button>
                   </div>
 
                   {!isCollapsed ? (
                     <div className="diff-file-body">
                       <div className="editor-meta">
-                        <span>Open file</span>
                         <strong>{file.name}</strong>
                       </div>
 
                       <div className="editor-copy">
-                        {file.content.map((paragraph) => (
-                          <p key={paragraph}>{paragraph}</p>
+                        {file.content.map((line, lineIndex) => (
+                          <p className="editor-line" key={`${file.path}-${lineIndex}`}>
+                            {line}
+                          </p>
                         ))}
                       </div>
                     </div>
