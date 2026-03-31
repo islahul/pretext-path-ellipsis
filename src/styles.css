@@ -1,0 +1,379 @@
+:root {
+  color: #ebf1ff;
+  background:
+    radial-gradient(circle at top left, rgba(72, 104, 182, 0.32), transparent 28%),
+    radial-gradient(circle at right, rgba(16, 185, 129, 0.12), transparent 24%),
+    linear-gradient(180deg, #111827 0%, #0b1220 100%);
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  min-width: 320px;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+.app-shell {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+}
+
+.sidebar {
+  display: flex;
+  min-width: 220px;
+  max-width: 560px;
+  flex-direction: column;
+  border-right: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(8, 15, 28, 0.68);
+  backdrop-filter: blur(18px);
+}
+
+.sidebar-header {
+  padding: 20px 18px 18px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.sidebar-header h1 {
+  margin: 4px 0 8px;
+  font-size: 1.3rem;
+  letter-spacing: -0.03em;
+}
+
+.sidebar-copy {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 0.95rem;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #7dd3fc;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.tree-panel {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 8px 24px;
+}
+
+.tree-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #d7dfef;
+  cursor: pointer;
+  padding-top: 8px;
+  padding-right: 12px;
+  padding-bottom: 8px;
+  text-align: left;
+}
+
+.tree-row:hover {
+  background: rgba(37, 99, 235, 0.14);
+}
+
+.tree-row.selected {
+  background: rgba(37, 99, 235, 0.24);
+  color: #f8fbff;
+}
+
+.tree-caret {
+  width: 10px;
+  flex: 0 0 10px;
+  color: #94a3b8;
+}
+
+.tree-kind {
+  width: 30px;
+  flex: 0 0 30px;
+  color: #7dd3fc;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tree-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.splitter {
+  position: relative;
+  width: 10px;
+  flex: 0 0 10px;
+  cursor: col-resize;
+}
+
+.splitter::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  content: "";
+}
+
+.splitter:hover::before {
+  background: rgba(125, 211, 252, 0.46);
+}
+
+.content {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.content-header {
+  padding: 24px 28px 20px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.content-copy {
+  margin: 8px 0 0;
+  color: #94a3b8;
+  font-size: 0.95rem;
+}
+
+.path-pill {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(125, 211, 252, 0.18);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #f8fbff;
+  font-family: "SFMono-Regular", "JetBrains Mono", Consolas, monospace;
+  font-size: 0.96rem;
+  padding: 14px 16px;
+}
+
+.path-pill.path-pill-compact {
+  margin-top: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.path-pill-inner {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.path-segment,
+.path-full {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.path-full {
+  width: 100%;
+}
+
+.path-prefix {
+  text-overflow: clip;
+}
+
+.path-ellipsis {
+  flex: 0 0 auto;
+}
+
+.path-suffix {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.editor {
+  flex: 1;
+  overflow: auto;
+  padding: 28px;
+}
+
+.diff-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.diff-file {
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 24px;
+  background:
+    linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(15, 23, 42, 0.56) 100%),
+    rgba(15, 23, 42, 0.74);
+  box-shadow: 0 20px 60px rgba(2, 6, 23, 0.24);
+}
+
+.diff-file.active {
+  border-color: rgba(125, 211, 252, 0.28);
+}
+
+.diff-file-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+}
+
+.diff-file-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+}
+
+.diff-file-caret {
+  width: 10px;
+  flex: 0 0 10px;
+  color: #94a3b8;
+}
+
+.diff-file-order {
+  flex: 0 0 auto;
+  color: #7dd3fc;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.diff-file-close {
+  flex: 0 0 auto;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 6px 10px;
+}
+
+.diff-file-close:hover,
+.diff-file-main:hover .path-pill-compact {
+  color: #f8fbff;
+}
+
+.diff-file-body {
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  padding: 22px 28px 28px;
+}
+
+.editor-card {
+  max-width: 920px;
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 24px;
+  background:
+    linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(15, 23, 42, 0.56) 100%),
+    rgba(15, 23, 42, 0.74);
+  box-shadow: 0 20px 60px rgba(2, 6, 23, 0.28);
+  padding: 28px;
+}
+
+.editor-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 22px;
+  color: #94a3b8;
+}
+
+.editor-meta strong {
+  color: #f8fbff;
+  font-size: 1.05rem;
+}
+
+.editor-copy {
+  color: #cbd5e1;
+  font-size: 1rem;
+}
+
+.editor-copy p {
+  margin: 0 0 16px;
+}
+
+.editor-copy p:last-child {
+  margin-bottom: 0;
+}
+
+.empty-state {
+  max-width: 920px;
+  border: 1px dashed rgba(148, 163, 184, 0.2);
+  border-radius: 24px;
+  background: rgba(15, 23, 42, 0.45);
+  color: #94a3b8;
+  padding: 28px;
+}
+
+.empty-state p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    min-width: 180px;
+  }
+
+  .content-header,
+  .editor {
+    padding: 18px;
+  }
+
+  .diff-file-header,
+  .diff-file-body {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .editor-card {
+    padding: 20px;
+  }
+}
