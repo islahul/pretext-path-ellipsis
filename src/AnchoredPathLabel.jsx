@@ -2,7 +2,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { layoutWithLines, prepareWithSegments } from "@chenglou/pretext";
 
 const ELLIPSIS = "…";
-const ANCHOR_RATIO = 0.25;
+const ANCHOR_RATIO = 0.5;
+const LEFT_GAP_RATIO = 0.65;
+const RIGHT_GAP_RATIO = 0.35;
 const LARGE_LAYOUT_WIDTH = 1_000_000;
 const BOUNDARY_SCAN_DISTANCE = 12;
 const PATH_BOUNDARY_CHARS = new Set(["/", "-", "_"]);
@@ -117,6 +119,23 @@ function pickClosestBoundaryLength(chars, fallbackLength, budget, font) {
   return bestLength;
 }
 
+function pickNearestSlashLeftLength(chars, fallbackLength, budget, font) {
+  for (let index = Math.min(fallbackLength - 1, chars.length - 1); index >= 0; index -= 1) {
+    if (chars[index] !== "/") {
+      continue;
+    }
+
+    const candidateLength = index + 1;
+    const candidateWidth = measureTextWidth(toText(chars.slice(0, candidateLength)), font);
+
+    if (candidateWidth <= budget) {
+      return candidateLength;
+    }
+  }
+
+  return pickClosestBoundaryLength(chars, fallbackLength, budget, font);
+}
+
 function pickClosestBoundaryStart(chars, fallbackStart, budget, font) {
   const candidates = new Set([fallbackStart]);
   const floor = Math.max(1, fallbackStart - BOUNDARY_SCAN_DISTANCE);
@@ -167,23 +186,6 @@ function pickClosestBoundaryStart(chars, fallbackStart, budget, font) {
   return bestStart;
 }
 
-function growPrefixWithinBudget(chars, prefixLength, budget, font) {
-  let nextLength = prefixLength;
-
-  while (nextLength < chars.length - 1) {
-    const candidateLength = nextLength + 1;
-    const candidateWidth = measureTextWidth(toText(chars.slice(0, candidateLength)), font);
-
-    if (candidateWidth > budget) {
-      break;
-    }
-
-    nextLength = candidateLength;
-  }
-
-  return nextLength;
-}
-
 function growSuffixWithinBudget(chars, suffixStart, budget, font) {
   let nextStart = suffixStart;
 
@@ -214,69 +216,21 @@ function measureUsedWidth(chars, prefixLength, suffixStart, font, ellipsisWidth)
   };
 }
 
-function refineSplit(chars, prefixLength, suffixStart, maxWidth, targetPrefixWidth, font, ellipsisWidth) {
-  let current = { prefixLength, suffixStart };
+function refineSuffix(chars, prefixLength, suffixStart, maxWidth, font, ellipsisWidth) {
+  let nextStart = suffixStart;
 
-  while (true) {
-    const currentMetrics = measureUsedWidth(chars, current.prefixLength, current.suffixStart, font, ellipsisWidth);
-    const candidates = [];
+  while (nextStart - 1 > prefixLength) {
+    const candidateStart = nextStart - 1;
+    const metrics = measureUsedWidth(chars, prefixLength, candidateStart, font, ellipsisWidth);
 
-    if (current.prefixLength + 1 < current.suffixStart) {
-      const candidate = {
-        prefixLength: current.prefixLength + 1,
-        suffixStart: current.suffixStart,
-      };
-      const metrics = measureUsedWidth(chars, candidate.prefixLength, candidate.suffixStart, font, ellipsisWidth);
-
-      if (metrics.totalWidth <= maxWidth) {
-        candidates.push({
-          ...candidate,
-          metrics,
-        });
-      }
+    if (metrics.totalWidth > maxWidth) {
+      break;
     }
 
-    if (current.suffixStart - 1 > current.prefixLength) {
-      const candidate = {
-        prefixLength: current.prefixLength,
-        suffixStart: current.suffixStart - 1,
-      };
-      const metrics = measureUsedWidth(chars, candidate.prefixLength, candidate.suffixStart, font, ellipsisWidth);
-
-      if (metrics.totalWidth <= maxWidth) {
-        candidates.push({
-          ...candidate,
-          metrics,
-        });
-      }
-    }
-
-    if (candidates.length === 0) {
-      return current;
-    }
-
-    candidates.sort((left, right) => {
-      if (right.metrics.totalWidth !== left.metrics.totalWidth) {
-        return right.metrics.totalWidth - left.metrics.totalWidth;
-      }
-
-      const leftDistance = Math.abs(left.metrics.prefixWidth - targetPrefixWidth);
-      const rightDistance = Math.abs(right.metrics.prefixWidth - targetPrefixWidth);
-
-      return leftDistance - rightDistance;
-    });
-
-    const bestCandidate = candidates[0];
-
-    if (bestCandidate.metrics.totalWidth <= currentMetrics.totalWidth) {
-      return current;
-    }
-
-    current = {
-      prefixLength: bestCandidate.prefixLength,
-      suffixStart: bestCandidate.suffixStart,
-    };
+    nextStart = candidateStart;
   }
+
+  return nextStart;
 }
 
 function computePathLayout(path, maxWidth, font) {
@@ -301,10 +255,9 @@ function computePathLayout(path, maxWidth, font) {
   const prefixBoxWidth = maxWidth * ANCHOR_RATIO;
   const suffixBoxWidth = Math.max(0, maxWidth - ellipsisWidth - prefixBoxWidth);
 
-  let prefixLength = pickClosestBoundaryLength(chars, findPrefixLength(chars, prefixBoxWidth, font), prefixBoxWidth, font);
+  let prefixLength = pickNearestSlashLeftLength(chars, findPrefixLength(chars, prefixBoxWidth, font), prefixBoxWidth, font);
   let suffixStart = pickClosestBoundaryStart(chars, findSuffixStart(chars, suffixBoxWidth, font), suffixBoxWidth, font);
 
-  prefixLength = growPrefixWithinBudget(chars, prefixLength, prefixBoxWidth, font);
   suffixStart = growSuffixWithinBudget(chars, suffixStart, suffixBoxWidth, font);
 
   if (prefixLength <= 0) {
@@ -319,19 +272,20 @@ function computePathLayout(path, maxWidth, font) {
     suffixStart = Math.min(chars.length - 1, prefixLength + 1);
   }
 
-  const refinedSplit = refineSplit(chars, prefixLength, suffixStart, maxWidth, prefixBoxWidth, font, ellipsisWidth);
+  const refinedSuffixStart = refineSuffix(chars, prefixLength, suffixStart, maxWidth, font, ellipsisWidth);
   const { prefix, prefixWidth, suffix, suffixWidth } = measureUsedWidth(
     chars,
-    refinedSplit.prefixLength,
-    refinedSplit.suffixStart,
+    prefixLength,
+    refinedSuffixStart,
     font,
     ellipsisWidth,
   );
   const availableGap = Math.max(0, maxWidth - prefixWidth - ellipsisWidth - suffixWidth);
-  const gapWidth = Math.min(singleCharWidth / 2, availableGap / 2);
+  const totalGapWidth = Math.min(singleCharWidth, availableGap);
 
   return {
-    gapWidth,
+    leftGapWidth: totalGapWidth * LEFT_GAP_RATIO,
+    rightGapWidth: totalGapWidth * RIGHT_GAP_RATIO,
     mode: "truncated",
     prefix,
     suffix,
@@ -393,9 +347,9 @@ export default function AnchoredPathLabel({ className = "", path }) {
       {layoutState.mode === "truncated" ? (
         <span className="path-pill-inner">
           <span className="path-segment path-prefix">{layoutState.prefix}</span>
-          <span className="path-gap" style={{ width: `${layoutState.gapWidth}px` }} />
+          <span className="path-gap" style={{ width: `${layoutState.leftGapWidth}px` }} />
           <span className="path-ellipsis">{ELLIPSIS}</span>
-          <span className="path-gap" style={{ width: `${layoutState.gapWidth}px` }} />
+          <span className="path-gap" style={{ width: `${layoutState.rightGapWidth}px` }} />
           <span className="path-segment path-suffix">{layoutState.suffix}</span>
         </span>
       ) : layoutState.mode === "ellipsis-only" ? (
